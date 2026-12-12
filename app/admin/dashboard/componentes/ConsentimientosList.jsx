@@ -1,6 +1,8 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 
+const FIRMAS_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/firmas-investigadores`
+
 const DATOS_ACUDIENTES = {
   '[DATO ELIMINADO]': { nombre: '[DATO ELIMINADO]', cedula: '[DATO ELIMINADO]', calidad: 'madre', menor: '[DATO ELIMINADO]', fecha: '20/08/2026' },
   '[DATO ELIMINADO]': { nombre: '[DATO ELIMINADO]', cedula: '[DATO ELIMINADO]', calidad: 'padre', menor: '[DATO ELIMINADO]', fecha: '20/08/2026' },
@@ -91,7 +93,7 @@ const VerConsentimiento = ({ c, pac, onClose }) => {
         
         {/* LOGO */}
         <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-          <img src="https://dejgqxavpwttwlefbhhl.supabase.co/storage/v1/object/public/firmas-investigadores/logo-uan.png" alt="Logo Universidad Antonio Nariño" style={{ height: '70px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
+          <img src={`${FIRMAS_URL}/logo-uan.png`} alt="Logo Universidad Antonio Nariño" style={{ height: '70px', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
         </div>
 
         {/* TÍTULO */}
@@ -163,13 +165,13 @@ const VerConsentimiento = ({ c, pac, onClose }) => {
           <tbody>
             <tr>
               <td style={{ width: '50%', padding: '10px 10px 0 0', verticalAlign: 'bottom' }}>
-                <img src="https://dejgqxavpwttwlefbhhl.supabase.co/storage/v1/object/public/firmas-investigadores/Diana.png" alt="firma Diana" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
+                <img src={`${FIRMAS_URL}/Diana.png`} alt="firma Diana" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>C.C. 1101682283</p>
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>Diana Carolina Cortés Dulcey (código 20572211983)</p>
                 <p style={{ fontSize: '12px', margin: '2px 0', color: '#555' }}>Estudiante de odontología</p>
               </td>
               <td style={{ width: '50%', padding: '10px 0 0 10px', verticalAlign: 'bottom' }}>
-                <img src="https://dejgqxavpwttwlefbhhl.supabase.co/storage/v1/object/public/firmas-investigadores/Luisa.png" alt="firma Luisa" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
+                <img src={`${FIRMAS_URL}/Luisa.png`} alt="firma Luisa" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>C.C. 1013104626</p>
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>Luisa María Sandoval Ibarra (código 20572212013)</p>
                 <p style={{ fontSize: '12px', margin: '2px 0', color: '#555' }}>Estudiante de odontología</p>
@@ -177,13 +179,13 @@ const VerConsentimiento = ({ c, pac, onClose }) => {
             </tr>
             <tr>
               <td style={{ width: '50%', padding: '20px 10px 0 0', verticalAlign: 'bottom' }}>
-                <img src="https://dejgqxavpwttwlefbhhl.supabase.co/storage/v1/object/public/firmas-investigadores/Christopher.png" alt="firma Christopher" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
+                <img src={`${FIRMAS_URL}/Christopher.png`} alt="firma Christopher" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>C.C. 1003894702</p>
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>Christopher Vargas Quiroga (código 20572211040)</p>
                 <p style={{ fontSize: '12px', margin: '2px 0', color: '#555' }}>Estudiante de odontología</p>
               </td>
               <td style={{ width: '50%', padding: '20px 0 0 10px', verticalAlign: 'bottom' }}>
-                <img src="https://dejgqxavpwttwlefbhhl.supabase.co/storage/v1/object/public/firmas-investigadores/Alejandra.png" alt="firma Alejandra" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
+                <img src={`${FIRMAS_URL}/Alejandra.png`} alt="firma Alejandra" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '4px' }} />
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>C.C. 1075238979</p>
                 <p style={{ fontSize: '12px', margin: '2px 0' }}>Alejandra Bobadilla Henao</p>
                 <p style={{ fontSize: '12px', margin: '2px 0', color: '#555' }}>Docente de odontología</p>
