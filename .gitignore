@@ -1,49 +1,26 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencias
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js
 /.next/
 /out/
-
-# production
 /build
+next-env.d.ts
+*.tsbuildinfo
 
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.log
-
-# env files (can opt-in for committing if needed)
+# Variables de entorno (contienen claves: nunca subirlas)
 .env*
 
-# vercel
+# Vercel
 .vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Logs y archivos del sistema
+*.log
+.DS_Store
+Thumbs.db
+*.pem
 
-# archivos locales de trabajo
+# Archivos de trabajo locales (datos de pacientes: no subir)
 /FOTOS/
-/Libro1*.xlsx
+/Consentimientos firmado/
 ~$*
-/dev.log
-detalles_descartados_*.csv

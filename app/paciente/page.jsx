@@ -1,9 +1,14 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import { uploadFirmaConsentimiento } from '@/lib/queries'
 import SignaturePad from 'signature_pad'
+
+async function postJSON(url, datos) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+  try { return await res.json() } catch { return { ok: false, error: 'Error de conexión. Intente de nuevo' } }
+}
+
+const soloNumeros = (v) => v.replace(/\D/g, '')
 
 const consentimientoTextos = {
   1: `CONSENTIMIENTO INFORMADO PARA LA PARTICIPACIÓN EN UN ESTUDIO DE INVESTIGACIÓN
@@ -131,78 +136,45 @@ export default function Paciente() {
   const volverMenu = () => { setPantalla('menu'); setError(''); setPaciente(null) }
 
   const validarCons1 = async () => {
-    if (!cons1.nombre || !cons1.apellidos || !cons1.cedula) { setError('Complete todos los campos'); return }
+    if (!cons1.nombre.trim() || !cons1.apellidos.trim() || !cons1.cedula.trim()) { setError('Complete todos los campos'); return }
     setLoading(true)
     try {
-      const { data } = await supabase.from('consentimientos').select('id').eq('cedula', cons1.cedula.trim()).eq('tipo', 1)
-      if (data && data.length > 0) { setError('Este paciente ya tiene el Consentimiento 1 firmado'); setLoading(false); return }
+      const r = await postJSON('/api/paciente/verificar', { tipo: 1, cedula: cons1.cedula.trim() })
+      if (!r.ok) { setError(r.error || 'Error al verificar. Intente de nuevo'); return }
       setTipoConsentimiento(1)
       mostrar('consentimiento')
-    } catch { setError('Error al verificar. Intente de nuevo') }
-    setLoading(false)
+    } catch { setError('Error al verificar. Intente de nuevo') } finally { setLoading(false) }
   }
 
   const validarCons2 = async () => {
     if (!cons2Cedula.trim()) { setError('Ingrese el número de cédula'); return }
     setLoading(true)
     try {
-      const { data: c1 } = await supabase.from('consentimientos').select('id').eq('cedula', cons2Cedula.trim()).eq('tipo', 1)
-      if (!c1 || c1.length === 0) { setError('Debe firmar primero el Consentimiento 1'); setLoading(false); return }
-      const { data: c2 } = await supabase.from('consentimientos').select('id').eq('cedula', cons2Cedula.trim()).eq('tipo', 2)
-      if (c2 && c2.length > 0) { setError('Este paciente ya tiene el Consentimiento 2 firmado'); setLoading(false); return }
-      const { data: pac } = await supabase.from('pacientes').select('*').eq('cedula', cons2Cedula.trim()).single()
-      if (!pac) { setError('Paciente no encontrado'); setLoading(false); return }
-      setPaciente(pac)
+      const r = await postJSON('/api/paciente/verificar', { tipo: 2, cedula: cons2Cedula.trim() })
+      if (!r.ok) { setError(r.error || 'Error al verificar. Intente de nuevo'); return }
+      setPaciente(r.paciente)
       setTipoConsentimiento(2)
       mostrar('consentimiento')
-    } catch { setError('Error al verificar. Intente de nuevo') }
-    setLoading(false)
+    } catch { setError('Error al verificar. Intente de nuevo') } finally { setLoading(false) }
   }
 
   const guardarConsentimiento = async () => {
+    if (loading) return
     if (!signaturePadRef.current || signaturePadRef.current.isEmpty()) {
       setError('Por favor firme en el área designada'); return
     }
     setLoading(true)
     try {
-      const firmaDataURL = signaturePadRef.current.toDataURL()
-      const nombrePaciente = tipoConsentimiento === 1 ? cons1.nombre.trim() : paciente.nombre
-      const apellidosPaciente = tipoConsentimiento === 1 ? cons1.apellidos.trim() : paciente.apellidos
-      const cedulaPaciente = (tipoConsentimiento === 1 ? cons1.cedula : cons2Cedula).trim()
-
-      // Subir firma a Storage o usar fallback
-      const firmaFinalUrl = await uploadFirmaConsentimiento(cedulaPaciente, tipoConsentimiento, firmaDataURL)
-
-      let pacienteId
-      if (tipoConsentimiento === 1) {
-        const { data: existePac } = await supabase.from('pacientes').select('id').eq('cedula', cedulaPaciente)
-        if (existePac && existePac.length > 0) {
-          pacienteId = existePac[0].id
-        } else {
-          const { data: nuevoPac, error: errorPac } = await supabase.from('pacientes').insert({ nombre: nombrePaciente, apellidos: apellidosPaciente, cedula: cedulaPaciente }).select().single()
-          if (errorPac || !nuevoPac) { setError('Error al crear paciente: ' + (errorPac?.message || 'sin datos')); setLoading(false); return }
-          pacienteId = nuevoPac.id
-        }
-      } else {
-        pacienteId = paciente.id
-      }
-
-      const { error: errorIns } = await supabase.from('consentimientos').insert({
-        paciente_id: pacienteId,
-        cedula: cedulaPaciente,
+      const r = await postJSON('/api/paciente/consentimiento', {
         tipo: tipoConsentimiento,
-        pdf_url: firmaFinalUrl,
-        fecha_firma: new Date().toISOString().split('T')[0]
+        cedula: (tipoConsentimiento === 1 ? cons1.cedula : cons2Cedula).trim(),
+        nombre: tipoConsentimiento === 1 ? cons1.nombre.trim() : undefined,
+        apellidos: tipoConsentimiento === 1 ? cons1.apellidos.trim() : undefined,
+        firma: signaturePadRef.current.toDataURL('image/png')
       })
-      if (errorIns) {
-        setError('Error al guardar el consentimiento: ' + errorIns.message)
-        setLoading(false)
-        return
-      }
-
+      if (!r.ok) { setError(r.error || 'Error al guardar. Intente de nuevo'); return }
       mostrar('exitoConsentimiento')
-    } catch (e) { setError('Error al guardar: ' + e.message) }
-    setLoading(false)
+    } catch (e) { setError('Error al guardar: ' + e.message) } finally { setLoading(false) }
   }
 
   return (
@@ -238,7 +210,7 @@ export default function Paciente() {
             <h3 style={s.h3}>CONSENTIMIENTO 1 — RECOLECCIÓN DE DATOS</h3>
             <div style={s.formGroup}><label style={s.label}>Nombres completos:</label><input style={s.input} value={cons1.nombre} onChange={e => setCons1({ ...cons1, nombre: e.target.value })} placeholder="Ingrese sus nombres" /></div>
             <div style={s.formGroup}><label style={s.label}>Apellidos completos:</label><input style={s.input} value={cons1.apellidos} onChange={e => setCons1({ ...cons1, apellidos: e.target.value })} placeholder="Ingrese sus apellidos" /></div>
-            <div style={s.formGroup}><label style={s.label}>Número de cédula:</label><input style={s.input} type="text" inputMode="numeric" pattern="[0-9]*" value={cons1.cedula} onChange={e => setCons1({ ...cons1, cedula: e.target.value })} placeholder="Ingrese su número de cédula" /></div>
+            <div style={s.formGroup}><label style={s.label}>Número de cédula:</label><input style={s.input} type="text" inputMode="numeric" pattern="[0-9]*" value={cons1.cedula} onChange={e => setCons1({ ...cons1, cedula: soloNumeros(e.target.value) })} placeholder="Ingrese su número de cédula" /></div>
             {error && <div style={s.error}>{error}</div>}
             <button style={s.btn} onClick={validarCons1} disabled={loading}>{loading ? 'Verificando...' : 'Siguiente'}</button>
             <button style={s.btnSecondary} onClick={volverMenu}>Cancelar</button>
@@ -249,7 +221,7 @@ export default function Paciente() {
         {pantalla === 'cedulaCons2' && (
           <div>
             <h3 style={s.h3}>CONSENTIMIENTO 2 — REGISTRO FOTOGRÁFICO</h3>
-            <div style={s.formGroup}><label style={s.label}>Número de cédula:</label><input style={s.input} type="text" inputMode="numeric" pattern="[0-9]*" value={cons2Cedula} onChange={e => setCons2Cedula(e.target.value)} placeholder="Ingrese su número de cédula" /></div>
+            <div style={s.formGroup}><label style={s.label}>Número de cédula:</label><input style={s.input} type="text" inputMode="numeric" pattern="[0-9]*" value={cons2Cedula} onChange={e => setCons2Cedula(soloNumeros(e.target.value))} placeholder="Ingrese su número de cédula" /></div>
             {error && <div style={s.error}>{error}</div>}
             <button style={s.btn} onClick={validarCons2} disabled={loading}>{loading ? 'Verificando...' : 'Siguiente'}</button>
             <button style={s.btnSecondary} onClick={volverMenu}>Cancelar</button>

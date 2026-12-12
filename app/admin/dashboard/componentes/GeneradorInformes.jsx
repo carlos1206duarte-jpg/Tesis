@@ -127,6 +127,9 @@ export default function GeneradorInformes({ pacientes, exploraciones, historias,
     let total = 0
 
     pacientes.forEach(p => {
+      // Mismo criterio de exclusión que las pruebas de Chi-cuadrado y Odds ratio
+      const h = historias.find(x => x.cedula == p.cedula)
+      if (h && h.ortodoncia === 'Sí') return
       const f = getFila(p)
       const c = getCol(p)
       if (!f || !c) return

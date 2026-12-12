@@ -9,12 +9,32 @@ const GestionarFotos = ({ foto1, foto2, cedula, nombre, onClose, onGuardado, s }
   const [error, setError] = useState('')
   const input1 = useRef(null)
   const input2 = useRef(null)
+  // Fotos subidas en esta ventana que todavía no se han guardado
+  const nuevasRef = useRef(new Set())
 
   useEffect(() => {
-    const handleKeyDown = (e) => { if (e.key === 'Escape') onClose() }
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape') return
+      nuevasRef.current.forEach(url => deleteFotoFromStorage(url).catch(() => {}))
+      nuevasRef.current.clear()
+      onClose()
+    }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
+
+  const descartarSiEsNueva = (url) => {
+    if (url && nuevasRef.current.has(url)) {
+      nuevasRef.current.delete(url)
+      deleteFotoFromStorage(url).catch(() => {})
+    }
+  }
+
+  const cancelar = () => {
+    nuevasRef.current.forEach(url => deleteFotoFromStorage(url).catch(() => {}))
+    nuevasRef.current.clear()
+    onClose()
+  }
 
   const subir = async (archivo, slot) => {
     if (!archivo) return
@@ -24,8 +44,9 @@ const GestionarFotos = ({ foto1, foto2, cedula, nombre, onClose, onGuardado, s }
     setError('')
     try {
       const url = await uploadFotoExploracion(cedula, slot, archivo)
-      if (slot === 1) setF1(url)
-      else setF2(url)
+      nuevasRef.current.add(url)
+      if (slot === 1) { descartarSiEsNueva(f1); setF1(url) }
+      else { descartarSiEsNueva(f2); setF2(url) }
     } catch (e) {
       setError('Error al subir: ' + e.message)
     } finally {
@@ -34,19 +55,20 @@ const GestionarFotos = ({ foto1, foto2, cedula, nombre, onClose, onGuardado, s }
   }
 
   const eliminar = (slot) => {
-    if (slot === 1) setF1('')
-    else setF2('')
+    if (slot === 1) { descartarSiEsNueva(f1); setF1('') }
+    else { descartarSiEsNueva(f2); setF2('') }
   }
 
   const guardar = async () => {
     setSubiendo(true)
     setError('')
     try {
-      const urlAEliminar1 = foto1 && !f1 ? foto1 : null
-      const urlAEliminar2 = foto2 && !f2 ? foto2 : null
-      if (urlAEliminar1) await deleteFotoFromStorage(urlAEliminar1)
-      if (urlAEliminar2) await deleteFotoFromStorage(urlAEliminar2)
       await updateExploracionClinica(cedula, { foto1_url: f1 || null, foto2_url: f2 || null })
+      // Las fotos originales que se quitaron o reemplazaron se borran del Storage
+      for (const [original, actual] of [[foto1, f1], [foto2, f2]]) {
+        if (original && original !== actual) await deleteFotoFromStorage(original).catch(() => {})
+      }
+      nuevasRef.current.clear()
       onGuardado()
       onClose()
     } catch (e) {
@@ -97,7 +119,7 @@ const GestionarFotos = ({ foto1, foto2, cedula, nombre, onClose, onGuardado, s }
   return (
     <div
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onClick={(e) => { if (e.target === e.currentTarget) cancelar() }}
     >
       <div style={{ backgroundColor: '#111', border: '1px solid #333', borderRadius: '12px', padding: '25px', maxWidth: '550px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
         <h3 style={{ color: '#fff', marginBottom: '5px' }}>Gestionar fotos</h3>
@@ -109,7 +131,7 @@ const GestionarFotos = ({ foto1, foto2, cedula, nombre, onClose, onGuardado, s }
         </div>
         {subiendo && <p style={{ color: '#fbbf24', fontSize: '12px', marginBottom: '10px' }}>Subiendo...</p>}
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button style={{ ...s.btn, flex: 1 }} onClick={onClose}>Cancelar</button>
+          <button style={{ ...s.btn, flex: 1 }} onClick={cancelar} disabled={subiendo}>Cancelar</button>
           <button
             style={{ ...s.btnGreen, flex: 1 }}
             onClick={guardar}

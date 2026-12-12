@@ -1,15 +1,11 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { getAcudientes, getFirmaAcudiente } from '@/lib/queries'
 
 const FIRMAS_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/firmas-investigadores`
 
-const DATOS_ACUDIENTES = {
-  '[DATO ELIMINADO]': { nombre: '[DATO ELIMINADO]', cedula: '[DATO ELIMINADO]', calidad: 'madre', menor: '[DATO ELIMINADO]', fecha: '20/08/2026' },
-  '[DATO ELIMINADO]': { nombre: '[DATO ELIMINADO]', cedula: '[DATO ELIMINADO]', calidad: 'padre', menor: '[DATO ELIMINADO]', fecha: '20/08/2026' },
-  '[DATO ELIMINADO]': { nombre: '[DATO ELIMINADO]', cedula: '[DATO ELIMINADO]', calidad: 'madre', menor: '[DATO ELIMINADO]', fecha: '12/08/2026' },
-}
-
-const VerConsentimiento = ({ c, pac, onClose }) => {
+const VerConsentimiento = ({ c, pac, acudientes, onClose }) => {
+  const [firmaAcudiente, setFirmaAcudiente] = useState(null)
   useEffect(() => {
     const handleKeyDown = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', handleKeyDown)
@@ -80,7 +76,14 @@ const VerConsentimiento = ({ c, pac, onClose }) => {
     }
   }
 
-  const acudiente = DATOS_ACUDIENTES[String(c.cedula || '').trim()]
+  const acudiente = acudientes[String(c.cedula || '').trim()]
+
+  useEffect(() => {
+    if (!acudiente) return
+    let activo = true
+    getFirmaAcudiente(c.cedula).then(url => { if (activo) setFirmaAcudiente(url) }).catch(() => {})
+    return () => { activo = false }
+  }, [acudiente, c.cedula])
   const t = acudiente ? contenidosMenor[c.tipo] : contenidos[c.tipo]
   const fechaFormateada = acudiente ? acudiente.fecha : (c.fecha_firma ? c.fecha_firma.split('-').reverse().join('/') : '')
 
@@ -135,7 +138,7 @@ const VerConsentimiento = ({ c, pac, onClose }) => {
 
         <div style={{ marginBottom: '15px' }}>
           {acudiente ? (
-            <img src={`/firmas-acudientes/${c.cedula}.png`} alt="firma acudiente" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '8px' }} />
+            firmaAcudiente ? <img src={firmaAcudiente} alt="firma acudiente" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '8px' }} /> : <div style={{ width: '5cm', height: '2cm', marginBottom: '8px' }} />
           ) : c.pdf_url && (c.pdf_url.startsWith('http') || c.pdf_url.startsWith('data:image')) ? (
             <img src={c.pdf_url} alt="firma paciente" style={{ width: '5cm', height: '2cm', objectFit: 'contain', display: 'block', marginBottom: '8px' }} />
           ) : (
@@ -272,6 +275,11 @@ export default function ConsentimientosList({
 }) {
   const [consentimientoVer, setConsentimientoVer] = useState(null)
   const [pacienteEditar, setPacienteEditar] = useState(null)
+  const [acudientes, setAcudientes] = useState({})
+
+  useEffect(() => {
+    getAcudientes().then(d => setAcudientes(d || {})).catch(e => console.warn('No se pudieron cargar los acudientes:', e.message))
+  }, [])
 
   // Solo mostrar pacientes que tengan al menos un consentimiento
   const pacientesConConsentimiento = pacientes.filter(p =>
@@ -330,6 +338,7 @@ export default function ConsentimientosList({
         <VerConsentimiento
           c={consentimientoVer.c}
           pac={consentimientoVer.pac}
+          acudientes={acudientes}
           onClose={() => setConsentimientoVer(null)}
         />
       )}
